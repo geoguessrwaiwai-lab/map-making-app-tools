@@ -25,6 +25,7 @@ tag-color-bridge.js                     タグの色キープの設定を分離�
 heading-direction.js                    新しい地点を進行方向へ向ける（ISOLATED world, /maps/数字）
 compass.js                              Modern方位磁石の本体（MAIN world, /maps/数字）
 compass-bridge.js / compass.css         Modern方位磁石の設定を分離ストレージへ橋渡し（ISOLATED world, /maps/数字）
+hide-email.css                          メールアドレスを隠す（CSSのみ, /maps/数字）
 map-list.js / map-list.css              トップページのフォルダビュー（ISOLATED world, /）
 options.html / options.css / options.js 拡張機能の設定画面
 _locales/ja/messages.json               ストア掲載用の商品名・概要（日本語、default_locale）
@@ -102,6 +103,14 @@ Map Making Appはマップ設定の`preferDirection`が未設定（`null`）の�
 - `pointer-events: none`と`aria-hidden`で、パノラマのドラッグ・クリックを妨げない。そのため右クリックは、位置がコンパスの範囲内かどうかで判定する
 - 表示中は`requestAnimationFrame`で毎フレーム、パノラマが無い間は500ms間隔（`IDLE_POLL_MS`）で確認する。向きが変わらない間はDOMを触らない
 - 拡張機能の設定でOFFにできる（`mma-feature-compass-enabled`、既定はON）。設定が届くまでは表示しない（`let compassFeatureEnabled = false`）
+
+### メールアドレスを隠す（hide-email.css）
+
+ロケーションプレビューの説明欄（`.location-preview__description`）に表示される作成者（`.user`、アバターとメールアドレス）と、その直後の区切り点（`.location-preview__description-dot`）を隠す。
+
+- CSSだけで実装し、常に有効。オプション・設定・案内ページへの記載は持たない
+- `document_start`で読み込み、表示前に隠す
+- 国旗・住所など説明欄の他の要素には触れない
 
 ### フォルダビュー（map-list.js / map-list.css）
 

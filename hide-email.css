@@ -1,0 +1,8 @@
+/* ロケーションプレビューの説明欄から、作成者のメールアドレス（.user）と直後の区切り点を隠す。 */
+.page-map-editor .location-preview__description > .user,
+.page-map-editor
+  .location-preview__description
+  > .user
+  + .location-preview__description-dot {
+  display: none !important;
+}

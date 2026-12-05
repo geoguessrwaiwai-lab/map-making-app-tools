@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "__MSG_extDescription__",
   "default_locale": "ja",
   "permissions": ["storage"],
@@ -61,6 +61,11 @@
       "js": ["compass.js"],
       "run_at": "document_idle",
       "world": "MAIN"
+    },
+    {
+      "matches": ["https://map-making.app/maps/*"],
+      "css": ["hide-email.css"],
+      "run_at": "document_start"
     },
     {
       "matches": ["https://map-making.app/"],
