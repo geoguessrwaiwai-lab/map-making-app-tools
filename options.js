@@ -85,7 +85,7 @@
         "マップのDirectionが未設定のとき、新しく追加する地点が撮影車の進行方向を向くようにします。",
       compassName: "テキスト方位磁石",
       compassDescription:
-        "ストリートビューの上部中央に、方位の文字と目盛りで今の向きを示すコンパスを表示します。コンパスを右クリックすると隠れ、左の円形コンパスを右クリックすると表示が切り替わります。",
+        "ストリートビューの上部中央に、方位の文字と目盛りで今の向きを示すコンパスを表示します。コンパスや左の円形コンパスを右クリックして開くメニューからも切り替えられます。",
       folderViewName: "フォルダビュー",
       folderViewDescription:
         "トップページのマップ一覧を、フォルダ・お気に入り・タグ・国チップつきのカード表示に切り替えます。",
@@ -176,7 +176,7 @@
         "When the map has no Direction set, make newly added locations face the direction the camera car was travelling.",
       compassName: "Text compass",
       compassDescription:
-        "Shows a compass at the top centre of Street View that marks your current heading with direction letters and a scale. Right-click it to hide it, or right-click the round compass on the left to toggle it.",
+        "Shows a compass at the top centre of Street View that marks your current heading with direction letters and a scale. You can also show or hide it from the menu that opens when you right-click it or the round compass on the left.",
       folderViewName: "Folder view",
       folderViewDescription:
         "Turns the map list on the home page into cards grouped by folder, with favourites, tags and country chips.",

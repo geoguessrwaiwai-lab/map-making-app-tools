@@ -92,7 +92,7 @@ Map Making Appはマップ設定の`preferDirection`が未設定（`null`）の�
 
 ストリートビュー（`.location-preview__panorama`）の上部中央に、8方位の文字と目盛りが流れる横長のコンパスを重ねる。表示中の向きはMap Making App本体のエディター（`editor`）からしか読めないためMAIN world、設定は`mma-compass-settings-*`の`CustomEvent`でブリッジから受け取る。
 
-- 画面上に設定用のUIは置かない。テキスト方位磁石を右クリックすると非表示、Map Making App本来の円形コンパス（`.compass-control__button`）を右クリックすると表示・非表示が切り替わる。どちらも`contextmenu`をcapture phaseで受け、ブラウザのメニューを出さない
+- 画面上に設定用のUIは置かない。テキスト方位磁石、またはMap Making App本来の円形コンパス（`.compass-control__button`）を右クリックすると、ブラウザのメニューの代わりに1項目だけの独自メニュー（`.mma-compass-menu`）を開き、選んだときだけ表示・非表示を切り替える（いきなり消えて驚かせないため）。`contextmenu`はcapture phaseで受ける。メニューは外側のクリック・Esc・ホイール・リサイズ・ウィンドウのblurで閉じ、全画面中は`document.fullscreenElement`の中に置く
 - 円形コンパスは常に表示し、隠したり変更したりしない
 - 右クリックでの切り替えは、設定画面と同じ`mma-feature-compass-enabled`へ保存する（`mma-compass-settings-save`でブリッジへ渡す）。設定が届く前の右クリックは無視する（`settingsResolved`）
 - 向きは、エディター（`editor.currentLocation`・`editor`）が持つ`getPov`付きのパノラマから読む。見つからない場合は`editor.currentLocation.updatedProps.heading`を使う。ロケーションが切り替わったらパノラマを探し直す
@@ -179,7 +179,7 @@ Map Making Appはマップ設定の`preferDirection`が未設定（`null`）の�
 - ストリートビューの上部中央にコンパスが表示され、視点を回すと目盛りと方位文字が同じ向きへ流れる
 - 別のロケーションへ切り替えても、そのロケーションの向きを示す
 - 全画面表示でも表示され、パノラマのドラッグを妨げない
-- テキスト方位磁石を右クリックすると隠れ、円形コンパスを右クリックすると表示が切り替わる。切り替えはオプション画面のON／OFFと連動し、リロードしても残る
+- テキスト方位磁石・円形コンパスを右クリックするとメニューが開き、選んだときだけ表示が切り替わる（右クリックだけでは消えない）。切り替えはオプション画面のON／OFFと連動し、リロードしても残る
 
 **フォルダビュー**
 

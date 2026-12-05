@@ -11,6 +11,9 @@
   // Map Making App本来の円形コンパス。右クリックでテキスト方位磁石の表示を切り替える。
   const NATIVE_COMPASS_SELECTOR = ".compass-control__button";
   const COMPASS_CLASS = "mma-compass";
+  const MENU_CLASS = "mma-compass-menu";
+  // メニューを画面端から離す余白。
+  const MENU_MARGIN_PX = 8;
   // パノラマの配置が`static`の場合だけ付け、上部中央へ重ねる基準にする。
   const HOST_CLASS = "mma-compass-host";
   // 1度あたりの横幅。45度ごとに方位文字を置き、文字の左右に目盛りを4本ずつ並べる。
@@ -34,6 +37,7 @@
   let compassFeatureEnabled = false;
   // 設定が届く前の右クリックで、保存済みの値を上書きしないようにする。
   let settingsResolved = false;
+  let menu = null;
   let compass = null;
   let strip = null;
   let labels = [];
@@ -257,7 +261,89 @@
     );
   }
 
-  /** テキスト方位磁石の右クリックで非表示、円形コンパスの右クリックで表示を切り替える。 */
+  function closeMenu() {
+    if (!menu) {
+      return;
+    }
+
+    menu.remove();
+    menu = null;
+    document.removeEventListener("pointerdown", handleOutsidePointerDown, true);
+    document.removeEventListener("keydown", handleMenuKeyDown, true);
+    window.removeEventListener("wheel", closeMenu, true);
+    window.removeEventListener("resize", closeMenu);
+    window.removeEventListener("blur", closeMenu);
+  }
+
+  function handleOutsidePointerDown(event) {
+    if (!menu?.contains(event.target)) {
+      closeMenu();
+    }
+  }
+
+  function handleMenuKeyDown(event) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeMenu();
+    }
+  }
+
+  /**
+   * 右クリックした位置に、表示を切り替える1項目だけのメニューを出す。
+   * いきなり消えて驚かないよう、メニューで選んだときだけ切り替える。
+   */
+  function openMenu(x, y, enable) {
+    closeMenu();
+
+    menu = document.createElement("div");
+    menu.className = MENU_CLASS;
+    menu.setAttribute("role", "menu");
+
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "mma-compass-menu__item";
+    item.setAttribute("role", "menuitem");
+
+    const label = document.createElement("span");
+    label.textContent = enable
+      ? "テキスト方位磁石を表示"
+      : "テキスト方位磁石を隠す";
+    item.append(label);
+    if (!enable) {
+      const hint = document.createElement("small");
+      hint.className = "mma-compass-menu__hint";
+      hint.textContent = "左の円形コンパスを右クリックで再表示できます";
+      item.append(hint);
+    }
+    item.addEventListener("click", () => {
+      closeMenu();
+      setFeatureEnabled(enable);
+    });
+    menu.append(item);
+
+    // 全画面表示中は、全画面の要素の中に置かないと見えない。
+    (document.fullscreenElement ?? document.body).append(menu);
+    const rect = menu.getBoundingClientRect();
+    const left = Math.min(
+      x,
+      document.documentElement.clientWidth - rect.width - MENU_MARGIN_PX
+    );
+    const top = Math.min(
+      y,
+      document.documentElement.clientHeight - rect.height - MENU_MARGIN_PX
+    );
+    menu.style.left = `${Math.max(MENU_MARGIN_PX, left)}px`;
+    menu.style.top = `${Math.max(MENU_MARGIN_PX, top)}px`;
+
+    document.addEventListener("pointerdown", handleOutsidePointerDown, true);
+    document.addEventListener("keydown", handleMenuKeyDown, true);
+    window.addEventListener("wheel", closeMenu, true);
+    window.addEventListener("resize", closeMenu);
+    window.addEventListener("blur", closeMenu);
+    item.focus({ preventScroll: true });
+  }
+
+  /** テキスト方位磁石・円形コンパスの右クリックで、表示を切り替えるメニューを出す。 */
   function handleContextMenu(event) {
     if (!settingsResolved || !TARGET_PATH.test(location.pathname)) {
       return;
@@ -268,14 +354,17 @@
       event.target.closest(NATIVE_COMPASS_SELECTOR);
     if (onNativeCompass) {
       event.preventDefault();
-      setFeatureEnabled(!compassFeatureEnabled);
+      openMenu(event.clientX, event.clientY, !compassFeatureEnabled);
       return;
     }
 
     if (compassFeatureEnabled && isInsideCompass(event)) {
       event.preventDefault();
-      setFeatureEnabled(false);
+      openMenu(event.clientX, event.clientY, false);
+      return;
     }
+
+    closeMenu();
   }
 
   function cancelScheduledUpdate() {
