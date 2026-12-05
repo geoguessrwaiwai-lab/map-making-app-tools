@@ -17,8 +17,8 @@
   // 方位文字の左右は、文字と重ならないよう目盛りの間隔を空ける。
   const TICK_LABEL_GAP_DEGREES = 45 / 6.25;
   // 中央からこの角度以内の方位文字を、近いほど大きく表示する。
-  const LABEL_GROW_RANGE_DEGREES = 60;
-  const LABEL_MAX_SCALE = 1.25;
+  const LABEL_GROW_RANGE_DEGREES = 63;
+  const LABEL_MAX_SCALE = 1.41;
   // どの向きでも左右に半周ぶん見えるよう、0〜360度の前後へ半周ずつ余分に並べる。
   const STRIP_START_DEGREES = -180;
   const STRIP_END_DEGREES = 540;
@@ -143,6 +143,10 @@
     root.className = COMPASS_CLASS;
     root.setAttribute("aria-hidden", "true");
 
+    // 外枠の内側に、目盛りを切り抜いて中央を明るくする帯を置く。
+    const scale = document.createElement("div");
+    scale.className = "mma-compass__scale";
+
     strip = document.createElement("div");
     strip.className = "mma-compass__strip";
     labels = [];
@@ -161,7 +165,8 @@
     bottomIndicator.className =
       "mma-compass__indicator mma-compass__indicator--bottom";
 
-    root.append(strip, topIndicator, bottomIndicator);
+    scale.append(strip);
+    root.append(scale, topIndicator, bottomIndicator);
     return root;
   }
 
@@ -195,7 +200,7 @@
       0,
       1 - distanceDegrees / LABEL_GROW_RANGE_DEGREES
     );
-    return 1 + (LABEL_MAX_SCALE - 1) * closeness * closeness;
+    return 1 + (LABEL_MAX_SCALE - 1) * closeness;
   }
 
   function renderHeading(heading) {
