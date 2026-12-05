@@ -7,6 +7,21 @@
   const SETTINGS_RESPONSE_EVENT = "mma-compass-settings-response";
   const SETTINGS_READY_EVENT = "mma-compass-settings-ready";
   const SETTINGS_UPDATE_EVENT = "mma-compass-settings-update";
+  const SETTINGS_SAVE_EVENT = "mma-compass-settings-save";
+  // Classic: Map Making App本来の円形コンパスだけ、Modern: テキスト方位磁石だけ、Both: 両方。
+  const MODES = [
+    { value: "classic", label: "Classic" },
+    { value: "modern", label: "Modern" },
+    { value: "both", label: "Both" },
+  ];
+  const DEFAULT_MODE = "both";
+  // Modernのときに円形コンパスを隠すため、`<html>`へモードを伝える属性。
+  const MODE_ATTRIBUTE = "data-mma-compass-mode";
+  const CONTROL_CLASS = "mma-compass-control";
+  // 「ぽちぽちモード」のトグルの左隣へ並べる。
+  const POCHIPOCHI_CONTROL_SELECTOR = ".mma-pochipochi-control";
+  const CONTROL_EDGE_PX = 14;
+  const CONTROL_GAP_PX = 8;
   const COMPASS_CLASS = "mma-compass";
   // パノラマの配置が`static`の場合だけ付け、上部中央へ重ねる基準にする。
   const HOST_CLASS = "mma-compass-host";
@@ -29,6 +44,9 @@
   const CARDINALS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 
   let compassFeatureEnabled = false;
+  let compassMode = DEFAULT_MODE;
+  let control = null;
+  let controlRight = null;
   let compass = null;
   let strip = null;
   let labels = [];
@@ -221,6 +239,92 @@
     }
   }
 
+  function isMode(value) {
+    return MODES.some((mode) => mode.value === value);
+  }
+
+  /** 選択中のモードをボタンと`<html>`の属性へ反映する。 */
+  function applyMode() {
+    if (compassFeatureEnabled) {
+      document.documentElement.setAttribute(MODE_ATTRIBUTE, compassMode);
+    } else {
+      document.documentElement.removeAttribute(MODE_ATTRIBUTE);
+    }
+    for (const button of control?.querySelectorAll("button") ?? []) {
+      const selected = button.dataset.mode === compassMode;
+      button.setAttribute("aria-checked", String(selected));
+    }
+  }
+
+  function selectMode(mode) {
+    if (!isMode(mode) || mode === compassMode) {
+      return;
+    }
+
+    compassMode = mode;
+    applyMode();
+    document.dispatchEvent(
+      new CustomEvent(SETTINGS_SAVE_EVENT, { detail: { mode } })
+    );
+    update();
+  }
+
+  /** Classic／Modern／Bothを切り替えるスイッチを画面右上へ追加する。 */
+  function mountControl() {
+    if (control) {
+      return;
+    }
+
+    control = document.createElement("div");
+    control.className = CONTROL_CLASS;
+    control.setAttribute("role", "radiogroup");
+    control.setAttribute("aria-label", "コンパス");
+
+    const label = document.createElement("span");
+    label.className = "mma-compass-control__label";
+    label.textContent = "コンパス";
+
+    const options = document.createElement("span");
+    options.className = "mma-compass-control__options";
+    for (const mode of MODES) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "mma-compass-control__option";
+      button.setAttribute("role", "radio");
+      button.dataset.mode = mode.value;
+      button.textContent = mode.label;
+      button.addEventListener("click", () => selectMode(mode.value));
+      options.append(button);
+    }
+
+    control.append(label, options);
+    document.body.append(control);
+    controlRight = null;
+    applyMode();
+  }
+
+  function unmountControl() {
+    control?.remove();
+    control = null;
+    controlRight = null;
+  }
+
+  /** ぽちぽちモードのトグルが表示されていれば、その左隣へ寄せる。 */
+  function positionControl() {
+    const pochipochi = document.querySelector(POCHIPOCHI_CONTROL_SELECTOR);
+    const rect = pochipochi?.getBoundingClientRect();
+    const right =
+      rect && rect.width > 0
+        ? Math.round(
+            document.documentElement.clientWidth - rect.left + CONTROL_GAP_PX
+          )
+        : CONTROL_EDGE_PX;
+    if (right !== controlRight) {
+      controlRight = right;
+      control.style.right = `${right}px`;
+    }
+  }
+
   function cancelScheduledUpdate() {
     if (frameRequest) {
       cancelAnimationFrame(frameRequest);
@@ -250,12 +354,25 @@
     idleTimer = 0;
     if (!compassFeatureEnabled) {
       unmountCompass();
+      unmountControl();
       return;
     }
 
-    const panorama = TARGET_PATH.test(location.pathname)
-      ? document.querySelector(PANORAMA_SELECTOR)
-      : null;
+    if (!TARGET_PATH.test(location.pathname)) {
+      unmountCompass();
+      unmountControl();
+      scheduleUpdate(false);
+      return;
+    }
+
+    mountControl();
+    positionControl();
+
+    // Classicではテキスト方位磁石を出さない。
+    const panorama =
+      compassMode === "classic"
+        ? null
+        : document.querySelector(PANORAMA_SELECTOR);
     const heading = panorama ? readCurrentHeading() : null;
     if (!panorama || heading == null) {
       unmountCompass();
@@ -275,17 +392,20 @@
   }
 
   function handleStoredSetting(event) {
-    const { featureEnabled } = event.detail || {};
+    const { featureEnabled, mode } = event.detail || {};
     if (typeof featureEnabled !== "boolean") {
       return;
     }
 
     compassFeatureEnabled = featureEnabled;
+    compassMode = isMode(mode) ? mode : DEFAULT_MODE;
+    applyMode();
     if (compassFeatureEnabled) {
       update();
     } else {
       cancelScheduledUpdate();
       unmountCompass();
+      unmountControl();
     }
   }
 
