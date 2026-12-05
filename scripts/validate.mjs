@@ -15,6 +15,7 @@ const REQUIRED_EXTENSION_FILES = [
   "resize.css",
   "pochipochi.css",
   "compass.css",
+  "hide-email.css",
   "map-list.css",
   "options.html",
   "options.css",
@@ -85,8 +86,8 @@ assert(
   "manifest version must use MAJOR.MINOR.PATCH"
 );
 assert(
-  manifest.version === "1.7.0",
-  "the release package must remain version 1.7.0"
+  manifest.version === "1.8.0",
+  "the release package must remain version 1.8.0"
 );
 assert(
   manifest.default_locale === "ja",
@@ -141,8 +142,8 @@ assert(
 );
 assert(
   Array.isArray(manifest.content_scripts) &&
-    manifest.content_scripts.length === 9,
-  "exactly nine content script definitions are required"
+    manifest.content_scripts.length === 10,
+  "exactly ten content script definitions are required"
 );
 
 const [
@@ -154,6 +155,7 @@ const [
   headingDirectionScript,
   compassBridgeScript,
   compassScript,
+  hideEmailScript,
   mapListScript,
 ] = manifest.content_scripts;
 assert(
@@ -299,6 +301,16 @@ assert(
   JSON.stringify(compassScript.js) === JSON.stringify(["compass.js"]) &&
     compassScript.world === "MAIN",
   "compass.js must run in MAIN world to read the editor's current view"
+);
+// メールアドレスを隠す機能はCSSだけで、常に有効。スクリプトを持たせない。
+assert(
+  JSON.stringify(hideEmailScript.matches) ===
+    JSON.stringify(["https://map-making.app/maps/*"]) &&
+    JSON.stringify(hideEmailScript.css) ===
+      JSON.stringify(["hide-email.css"]) &&
+    !Object.hasOwn(hideEmailScript, "js") &&
+    hideEmailScript.run_at === "document_start",
+  "hiding the email address must be a stylesheet-only script that applies before the page renders"
 );
 assert(
   JSON.stringify(mapListScript.matches) ===
@@ -1022,6 +1034,13 @@ assert(
   optionsHtml.includes('id="compass-enabled"') &&
     optionsSource.includes('key: "mma-feature-compass-enabled"'),
   "the options page must expose the compass toggle"
+);
+
+assert(
+  /\.page-map-editor \.location-preview__description > \.user,/.test(
+    fs.readFileSync("hide-email.css", "utf8")
+  ),
+  "only the author shown in the location preview description may be hidden"
 );
 
 console.log(`Validation passed for version ${manifest.version}.`);
