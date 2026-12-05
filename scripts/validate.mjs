@@ -85,8 +85,8 @@ assert(
   "manifest version must use MAJOR.MINOR.PATCH"
 );
 assert(
-  manifest.version === "1.6.0",
-  "the release package must remain version 1.6.0"
+  manifest.version === "1.7.0",
+  "the release package must remain version 1.7.0"
 );
 assert(
   manifest.default_locale === "ja",
