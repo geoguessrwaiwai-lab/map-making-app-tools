@@ -9,9 +9,12 @@ const REQUIRED_EXTENSION_FILES = [
   "tag-color-bridge.js",
   "tag-color.js",
   "heading-direction.js",
+  "compass-bridge.js",
+  "compass.js",
   "map-list.js",
   "resize.css",
   "pochipochi.css",
+  "compass.css",
   "map-list.css",
   "options.html",
   "options.css",
@@ -138,8 +141,8 @@ assert(
 );
 assert(
   Array.isArray(manifest.content_scripts) &&
-    manifest.content_scripts.length === 7,
-  "exactly seven content script definitions are required"
+    manifest.content_scripts.length === 9,
+  "exactly nine content script definitions are required"
 );
 
 const [
@@ -149,6 +152,8 @@ const [
   tagColorBridgeScript,
   tagColorScript,
   headingDirectionScript,
+  compassBridgeScript,
+  compassScript,
   mapListScript,
 ] = manifest.content_scripts;
 assert(
@@ -274,6 +279,28 @@ assert(
   "heading-direction.js must run in the isolated world; it only touches the DOM and chrome.storage"
 );
 assert(
+  JSON.stringify(compassBridgeScript.matches) ===
+    JSON.stringify(["https://map-making.app/maps/*"]) &&
+    JSON.stringify(compassScript.matches) ===
+      JSON.stringify(["https://map-making.app/maps/*"]),
+  "the compass scripts must remain limited to Map Making App map paths"
+);
+assert(
+  JSON.stringify(compassBridgeScript.js) ===
+    JSON.stringify(["compass-bridge.js"]) &&
+    JSON.stringify(compassBridgeScript.css) === JSON.stringify(["compass.css"]),
+  "the compass storage bridge must be compass-bridge.js and ship compass.css"
+);
+assert(
+  !Object.hasOwn(compassBridgeScript, "world"),
+  "compass-bridge.js must run in the isolated world"
+);
+assert(
+  JSON.stringify(compassScript.js) === JSON.stringify(["compass.js"]) &&
+    compassScript.world === "MAIN",
+  "compass.js must run in MAIN world to read the editor's current view"
+);
+assert(
   JSON.stringify(mapListScript.matches) ===
     JSON.stringify(["https://map-making.app/"]),
   "the top page content script must remain limited to the map list page"
@@ -305,6 +332,8 @@ const pochipochiSource = fs.readFileSync("pochipochi.js", "utf8");
 const tagColorBridgeSource = fs.readFileSync("tag-color-bridge.js", "utf8");
 const tagColorSource = fs.readFileSync("tag-color.js", "utf8");
 const headingDirectionSource = fs.readFileSync("heading-direction.js", "utf8");
+const compassBridgeSource = fs.readFileSync("compass-bridge.js", "utf8");
+const compassSource = fs.readFileSync("compass.js", "utf8");
 const mapListSource = fs.readFileSync("map-list.js", "utf8");
 const resizeStyles = fs.readFileSync("resize.css", "utf8");
 const pochipochiStyles = fs.readFileSync("pochipochi.css", "utf8");
@@ -313,6 +342,8 @@ const optionsHtml = fs.readFileSync("options.html", "utf8");
 const optionsStyles = fs.readFileSync("options.css", "utf8");
 const optionsSource = fs.readFileSync("options.js", "utf8");
 new vm.Script(headingDirectionSource, { filename: "heading-direction.js" });
+new vm.Script(compassBridgeSource, { filename: "compass-bridge.js" });
+new vm.Script(compassSource, { filename: "compass.js" });
 new vm.Script(resizeSource, { filename: "resize.js" });
 new vm.Script(pochipochiBridgeSource, { filename: "pochipochi-bridge.js" });
 new vm.Script(pochipochiSource, { filename: "pochipochi.js" });
@@ -428,6 +459,11 @@ for (const [name, pattern] of forbiddenPatterns) {
     !pattern.test(headingDirectionSource),
     `heading-direction.js must not use ${name}`
   );
+  assert(
+    !pattern.test(compassBridgeSource),
+    `compass-bridge.js must not use ${name}`
+  );
+  assert(!pattern.test(compassSource), `compass.js must not use ${name}`);
   assert(!pattern.test(optionsSource), `options.js must not use ${name}`);
 }
 
@@ -932,6 +968,60 @@ assert(
 assert(
   headingDirectionSource.includes("featureEnabled = false"),
   "the heading direction feature must stay inert until the stored setting says otherwise"
+);
+
+// コンパスは表示中の向きを読んで描くだけで、地点やマップ設定を変更しない。
+assert(
+  !/\bchrome\b/.test(compassSource),
+  "compass.js runs in MAIN world and must read its setting through the bridge, not chrome.*"
+);
+assert(
+  !/\.(setPov|setHeading|setPano|setPosition)\s*\(/.test(compassSource) &&
+    !/updatedProps\.\w+\s*=[^=]/.test(compassSource),
+  "the compass must only read the current view, never change it or the location"
+);
+assert(
+  compassSource.includes("let compassFeatureEnabled = false"),
+  "the compass must stay hidden until the stored feature setting arrives"
+);
+assert(
+  compassSource.includes('setAttribute("aria-hidden", "true")') &&
+    /\.mma-compass\s*\{[^}]*pointer-events:\s*none/s.test(
+      fs.readFileSync("compass.css", "utf8")
+    ),
+  "the compass overlay must not intercept panorama drags or clicks"
+);
+assert(
+  compassBridgeSource.includes(
+    'COMPASS_FEATURE_KEY = "mma-feature-compass-enabled"'
+  ) && compassBridgeSource.includes("chrome.storage.onChanged.addListener"),
+  "the compass setting must be namespaced and pushed to open editor tabs"
+);
+assert(
+  compassSource.includes(
+    'NATIVE_COMPASS_SELECTOR = ".compass-control__button"'
+  ) &&
+    compassSource.includes(
+      'document.addEventListener("contextmenu", handleContextMenu, true)'
+    ),
+  "right-clicking either compass must toggle the Modern compass"
+);
+assert(
+  !/display:\s*none/.test(fs.readFileSync("compass.css", "utf8")),
+  "the site's own compass must always stay visible"
+);
+assert(
+  // Prettierの改行位置に左右されないよう、空白を挟んでも一致させる。
+  (compassBridgeSource.match(/\.set\(/g) ?? []).length === 1 &&
+    /chrome\.storage\.local\s*\.set\(\{ \[COMPASS_FEATURE_KEY\]: featureEnabled \}\)/.test(
+      compassBridgeSource
+    ),
+  "a right-click toggle must only store the same on/off setting as the options page"
+);
+assert(
+  optionsHtml.includes('id="compass-enabled"') &&
+    optionsSource.includes('key: "mma-feature-compass-enabled"'),
+  "the options page must expose the compass toggle"
 );
 
 console.log(`Validation passed for version ${manifest.version}.`);

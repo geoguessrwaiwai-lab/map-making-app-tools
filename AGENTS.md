@@ -23,6 +23,8 @@ pochipochi-bridge.js / pochipochi.css   ぽちぽちモードの設定を分離�
 tag-color.js                            タグ名変更時の色キープ（MAIN world, /maps/数字）
 tag-color-bridge.js                     タグの色キープの設定を分離ストレージへ橋渡し（ISOLATED world, /maps/数字）
 heading-direction.js                    新しい地点を進行方向へ向ける（ISOLATED world, /maps/数字）
+compass.js                              Modern方位磁石の本体（MAIN world, /maps/数字）
+compass-bridge.js / compass.css         Modern方位磁石の設定を分離ストレージへ橋渡し（ISOLATED world, /maps/数字）
 map-list.js / map-list.css              トップページのフォルダビュー（ISOLATED world, /）
 options.html / options.css / options.js 拡張機能の設定画面
 _locales/ja/messages.json               ストア掲載用の商品名・概要（日本語、default_locale）
@@ -85,6 +87,21 @@ Map Making Appはマップ設定の`preferDirection`が未設定（`null`）の�
 - 設定の読み込みが終わるまでは差し替えない（`let featureEnabled = null`、読み込み失敗時はOFF扱い）
 - 要素を差し替えた時点、または`DOMContentLoaded`の時点で監視を打ち切る。編集画面は重いため監視を残さない
 - 拡張機能の設定でOFFにできる（`mma-feature-heading-direction-enabled`、既定はON）
+
+### Modern方位磁石（compass.js + compass-bridge.js / compass.css）
+
+ストリートビュー（`.location-preview__panorama`）の上部中央に、8方位の文字と目盛りが流れる横長のコンパスを重ねる。表示中の向きはMap Making App本体のエディター（`editor`）からしか読めないためMAIN world、設定は`mma-compass-settings-*`の`CustomEvent`でブリッジから受け取る。
+
+- 画面上に設定用のUIは置かない。Modern方位磁石、またはMap Making App本来の円形コンパス（Classic方位磁石、`.compass-control__button`）を右クリックすると、ブラウザのメニューの代わりに1項目だけの独自メニュー（`.mma-compass-menu`）を開き、選んだときだけ表示・非表示を切り替える（いきなり消えて驚かせないため）。`contextmenu`はcapture phaseで受ける。メニューは外側のクリック・Esc・ホイール・リサイズ・ウィンドウのblurで閉じ、全画面中は`document.fullscreenElement`の中に置く
+- Classic方位磁石（円形コンパス）は常に表示し、隠したり変更したりしない
+- 右クリックでの切り替えは、設定画面と同じ`mma-feature-compass-enabled`へ保存する（`mma-compass-settings-save`でブリッジへ渡す）。設定が届く前の右クリックは無視する（`settingsResolved`）
+- 向きは、エディター（`editor.currentLocation`・`editor`）が持つ`getPov`付きのパノラマから読む。見つからない場合は`editor.currentLocation.updatedProps.heading`を使う。ロケーションが切り替わったらパノラマを探し直す
+- 読むだけで、`setPov`などによる視点の変更やロケーションの書き換えは一切しない（`scripts/validate.mjs`が検証する）
+- 45度ごとに方位文字、その左右に目盛りを4本ずつ並べる。中央に近い方位文字ほど大きくする（`LABEL_MAX_SCALE`）
+- コンパスはパノラマ要素の子として置き、全画面表示にも追従させる。パノラマが`position: static`のときだけ`mma-compass-host`で基準位置を与える
+- `pointer-events: none`と`aria-hidden`で、パノラマのドラッグ・クリックを妨げない。そのため右クリックは、位置がコンパスの範囲内かどうかで判定する
+- 表示中は`requestAnimationFrame`で毎フレーム、パノラマが無い間は500ms間隔（`IDLE_POLL_MS`）で確認する。向きが変わらない間はDOMを触らない
+- 拡張機能の設定でOFFにできる（`mma-feature-compass-enabled`、既定はON）。設定が届くまでは表示しない（`let compassFeatureEnabled = false`）
 
 ### フォルダビュー（map-list.js / map-list.css）
 
@@ -156,6 +173,13 @@ Map Making Appはマップ設定の`preferDirection`が未設定（`null`）の�
 14. タグ名だけを変更して保存すると、色が変わらずに残る
 15. タグ名と色を同時に変更して保存すると、入力した色になる
 16. タグの削除・並び替え・色だけの変更が、これまでどおり動く
+
+**Modern方位磁石**
+
+- ストリートビューの上部中央にコンパスが表示され、視点を回すと目盛りと方位文字が同じ向きへ流れる
+- 別のロケーションへ切り替えても、そのロケーションの向きを示す
+- 全画面表示でも表示され、パノラマのドラッグを妨げない
+- Modern方位磁石・Classic方位磁石を右クリックするとメニューが開き、選んだときだけ表示が切り替わる（右クリックだけでは消えない）。切り替えはオプション画面のON／OFFと連動し、リロードしても残る
 
 **フォルダビュー**
 
