@@ -27,6 +27,11 @@
       defaultValue: true,
       input: document.querySelector("#heading-direction-enabled"),
     },
+    compass: {
+      key: "mma-feature-compass-enabled",
+      defaultValue: true,
+      input: document.querySelector("#compass-enabled"),
+    },
     mapList: {
       key: "mma-feature-map-list-enabled",
       defaultValue: true,
@@ -78,6 +83,9 @@
       headingDirectionName: "新しい地点を進行方向へ向ける",
       headingDirectionDescription:
         "マップのDirectionが未設定のとき、新しく追加する地点が撮影車の進行方向を向くようにします。",
+      compassName: "テキスト方位磁石",
+      compassDescription:
+        "ストリートビューの上部中央に、方位の文字と目盛りで今の向きを示すコンパスを表示します。",
       folderViewName: "フォルダビュー",
       folderViewDescription:
         "トップページのマップ一覧を、フォルダ・お気に入り・タグ・国チップつきのカード表示に切り替えます。",
@@ -166,6 +174,9 @@
       headingDirectionName: "Point new locations forwards",
       headingDirectionDescription:
         "When the map has no Direction set, make newly added locations face the direction the camera car was travelling.",
+      compassName: "Text compass",
+      compassDescription:
+        "Shows a compass at the top centre of Street View that marks your current heading with direction letters and a scale.",
       folderViewName: "Folder view",
       folderViewDescription:
         "Turns the map list on the home page into cards grouped by folder, with favourites, tags and country chips.",

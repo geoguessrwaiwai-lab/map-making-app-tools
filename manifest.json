@@ -51,6 +51,18 @@
       "run_at": "document_start"
     },
     {
+      "matches": ["https://map-making.app/maps/*"],
+      "css": ["compass.css"],
+      "js": ["compass-bridge.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://map-making.app/maps/*"],
+      "js": ["compass.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    },
+    {
       "matches": ["https://map-making.app/"],
       "css": ["map-list.css"],
       "js": ["map-list.js"],
