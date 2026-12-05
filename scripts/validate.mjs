@@ -998,26 +998,25 @@ assert(
   "the compass setting must be namespaced and pushed to open editor tabs"
 );
 assert(
-  compassBridgeSource.includes('COMPASS_MODE_KEY = "mma-compass-mode"') &&
-    compassBridgeSource.includes(
-      'COMPASS_MODES = ["classic", "modern", "both"]'
-    ) &&
-    compassBridgeSource.includes("if (!COMPASS_MODES.includes(mode))") &&
-    (compassBridgeSource.match(/chrome\.storage\.local\.set\(/g) ?? [])
-      .length === 1,
-  "the compass bridge must only store one of the three display modes"
-);
-assert(
-  /html\[data-mma-compass-mode="modern"\]\s+\.page-map-editor\s+\.map-control:has\(> \.compass-control\)/.test(
-    fs.readFileSync("compass.css", "utf8")
-  ),
-  "Modern must only hide the site's own compass control inside the map editor"
-);
-assert(
   compassSource.includes(
-    'POCHIPOCHI_CONTROL_SELECTOR = ".mma-pochipochi-control"'
-  ),
-  "the compass mode switch must sit to the left of the Pochi-pochi toggle"
+    'NATIVE_COMPASS_SELECTOR = ".compass-control__button"'
+  ) &&
+    compassSource.includes(
+      'document.addEventListener("contextmenu", handleContextMenu, true)'
+    ),
+  "right-clicking either compass must toggle the text compass"
+);
+assert(
+  !/display:\s*none/.test(fs.readFileSync("compass.css", "utf8")),
+  "the site's own compass must always stay visible"
+);
+assert(
+  // Prettierの改行位置に左右されないよう、空白を挟んでも一致させる。
+  (compassBridgeSource.match(/\.set\(/g) ?? []).length === 1 &&
+    /chrome\.storage\.local\s*\.set\(\{ \[COMPASS_FEATURE_KEY\]: featureEnabled \}\)/.test(
+      compassBridgeSource
+    ),
+  "a right-click toggle must only store the same on/off setting as the options page"
 );
 assert(
   optionsHtml.includes('id="compass-enabled"') &&

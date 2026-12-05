@@ -92,16 +92,16 @@ Map Making Appはマップ設定の`preferDirection`が未設定（`null`）の�
 
 ストリートビュー（`.location-preview__panorama`）の上部中央に、8方位の文字と目盛りが流れる横長のコンパスを重ねる。表示中の向きはMap Making App本体のエディター（`editor`）からしか読めないためMAIN world、設定は`mma-compass-settings-*`の`CustomEvent`でブリッジから受け取る。
 
-- 画面右上の「ぽちぽちモード」のトグルの左隣に、Classic／Modern／Bothの切り替えスイッチを置く（`.mma-pochipochi-control`の位置から毎回計算し、トグルが無ければ右端14px）。高さは実画面のトグルと同じ34px
-- Classicは本来の円形コンパスだけ（テキスト方位磁石を出さない）、Modernはテキスト方位磁石だけ（`<html data-mma-compass-mode="modern">`経由のCSSで`.page-map-editor .map-control:has(> .compass-control)`を隠す。周りのリンク先パノラマ矢印も一緒に隠れる）、Bothは両方。既定はBoth
-- 選んだモードはマップに依らず全体で1つだけ`mma-compass-mode`へ保存する。保存はブリッジが受け取った`mma-compass-settings-save`で行い、3つの値以外は保存しない
+- 画面上に設定用のUIは置かない。テキスト方位磁石を右クリックすると非表示、Map Making App本来の円形コンパス（`.compass-control__button`）を右クリックすると表示・非表示が切り替わる。どちらも`contextmenu`をcapture phaseで受け、ブラウザのメニューを出さない
+- 円形コンパスは常に表示し、隠したり変更したりしない
+- 右クリックでの切り替えは、設定画面と同じ`mma-feature-compass-enabled`へ保存する（`mma-compass-settings-save`でブリッジへ渡す）。設定が届く前の右クリックは無視する（`settingsResolved`）
 - 向きは、エディター（`editor.currentLocation`・`editor`）が持つ`getPov`付きのパノラマから読む。見つからない場合は`editor.currentLocation.updatedProps.heading`を使う。ロケーションが切り替わったらパノラマを探し直す
 - 読むだけで、`setPov`などによる視点の変更やロケーションの書き換えは一切しない（`scripts/validate.mjs`が検証する）
 - 45度ごとに方位文字、その左右に目盛りを4本ずつ並べる。中央に近い方位文字ほど大きくする（`LABEL_MAX_SCALE`）
 - コンパスはパノラマ要素の子として置き、全画面表示にも追従させる。パノラマが`position: static`のときだけ`mma-compass-host`で基準位置を与える
-- `pointer-events: none`と`aria-hidden`で、パノラマのドラッグ・クリックを妨げない
+- `pointer-events: none`と`aria-hidden`で、パノラマのドラッグ・クリックを妨げない。そのため右クリックは、位置がコンパスの範囲内かどうかで判定する
 - 表示中は`requestAnimationFrame`で毎フレーム、パノラマが無い間は500ms間隔（`IDLE_POLL_MS`）で確認する。向きが変わらない間はDOMを触らない
-- 拡張機能の設定でOFFにできる（`mma-feature-compass-enabled`、既定はON）。OFFでは切り替えスイッチごと消え、円形コンパスも元どおり表示される。設定が届くまでは表示しない（`let compassFeatureEnabled = false`）
+- 拡張機能の設定でOFFにできる（`mma-feature-compass-enabled`、既定はON）。設定が届くまでは表示しない（`let compassFeatureEnabled = false`）
 
 ### フォルダビュー（map-list.js / map-list.css）
 
@@ -179,7 +179,7 @@ Map Making Appはマップ設定の`preferDirection`が未設定（`null`）の�
 - ストリートビューの上部中央にコンパスが表示され、視点を回すと目盛りと方位文字が同じ向きへ流れる
 - 別のロケーションへ切り替えても、そのロケーションの向きを示す
 - 全画面表示でも表示され、パノラマのドラッグを妨げない
-- 右上の切り替えで、Classicは円形コンパスだけ、Modernはテキスト方位磁石だけ、Bothは両方が表示され、リロードしても選択が残る
+- テキスト方位磁石を右クリックすると隠れ、円形コンパスを右クリックすると表示が切り替わる。切り替えはオプション画面のON／OFFと連動し、リロードしても残る
 
 **フォルダビュー**
 
