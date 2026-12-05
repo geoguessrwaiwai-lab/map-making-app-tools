@@ -8,7 +8,7 @@
   const SETTINGS_READY_EVENT = "mma-compass-settings-ready";
   const SETTINGS_UPDATE_EVENT = "mma-compass-settings-update";
   const SETTINGS_SAVE_EVENT = "mma-compass-settings-save";
-  // Map Making App本来の円形コンパス。右クリックでテキスト方位磁石の表示を切り替える。
+  // Map Making App本来の円形コンパス（Classic方位磁石）。右クリックでModern方位磁石の表示を切り替える。
   const NATIVE_COMPASS_SELECTOR = ".compass-control__button";
   const COMPASS_CLASS = "mma-compass";
   const MENU_CLASS = "mma-compass-menu";
@@ -247,7 +247,7 @@
   }
 
   /**
-   * テキスト方位磁石はマウス操作を透過させているため、右クリックの位置が
+   * Modern方位磁石はマウス操作を透過させているため、右クリックの位置が
    * その範囲内かどうかで判定する（パノラマのドラッグを妨げないため）。
    */
   function isInsideCompass(event) {
@@ -306,13 +306,13 @@
 
     const label = document.createElement("span");
     label.textContent = enable
-      ? "テキスト方位磁石を表示"
-      : "テキスト方位磁石を隠す";
+      ? "Modern方位磁石を表示"
+      : "Modern方位磁石を隠す";
     item.append(label);
     if (!enable) {
       const hint = document.createElement("small");
       hint.className = "mma-compass-menu__hint";
-      hint.textContent = "左の円形コンパスを右クリックで再表示できます";
+      hint.textContent = "Classic方位磁石を右クリックで再表示できます";
       item.append(hint);
     }
     item.addEventListener("click", () => {
@@ -343,7 +343,7 @@
     item.focus({ preventScroll: true });
   }
 
-  /** テキスト方位磁石・円形コンパスの右クリックで、表示を切り替えるメニューを出す。 */
+  /** Modern方位磁石・Classic方位磁石の右クリックで、表示を切り替えるメニューを出す。 */
   function handleContextMenu(event) {
     if (!settingsResolved || !TARGET_PATH.test(location.pathname)) {
       return;

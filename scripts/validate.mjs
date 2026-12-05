@@ -1004,7 +1004,7 @@ assert(
     compassSource.includes(
       'document.addEventListener("contextmenu", handleContextMenu, true)'
     ),
-  "right-clicking either compass must toggle the text compass"
+  "right-clicking either compass must toggle the Modern compass"
 );
 assert(
   !/display:\s*none/.test(fs.readFileSync("compass.css", "utf8")),
