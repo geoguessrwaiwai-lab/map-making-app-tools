@@ -15,10 +15,10 @@
   width: clamp(160px, calc(100% - 340px), 15rem);
   padding: 0 0.5rem;
   border-radius: 1rem;
-  background-color: rgb(0 0 0 / 50%);
+  background-color: rgb(16 16 28 / 50%);
   color: #fff;
   font:
-    700 0.75rem/1 system-ui,
+    700 0.6875rem/1 system-ui,
     -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
